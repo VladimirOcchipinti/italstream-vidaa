@@ -266,19 +266,32 @@
       var params = parseHash();
       var ROOM = params.r || '';
       var SEC = params.k || '';
+      var IS_SHARED_POOL = params.pool === '1';
+
+      function applySharedPoolUiLock() {
+        var cTb = document.getElementById('card-torbox');
+        if (cTb) cTb.style.display = 'none';
+        var cSync = document.getElementById('card-sync');
+        if (cSync) cSync.style.display = 'none';
+      }
+      if (IS_SHARED_POOL) {
+        applySharedPoolUiLock();
+      }
 
       // Pre-fill saved TorBox key & ISYNC1 key on phone browser for 1-tap pairing across multiple TVs
       try {
-        var prevTb = localStorage.getItem('italstream_phone_saved_tbkey');
-        if (prevTb && prevTb.length > 10) {
-          document.getElementById('tbkey').value = prevTb;
-        }
-        var prevKey = localStorage.getItem('italstream_phone_saved_isync');
-        if (prevKey && prevKey.indexOf('ISYNC1-') === 0) {
-          document.getElementById('cskey').value = prevKey;
-          var syncCard = document.getElementById('card-sync');
-          if (syncCard && syncCard.parentNode) {
-            syncCard.parentNode.insertBefore(syncCard, syncCard.parentNode.firstChild);
+        if (!IS_SHARED_POOL) {
+          var prevTb = localStorage.getItem('italstream_phone_saved_tbkey');
+          if (prevTb && prevTb.length > 10) {
+            document.getElementById('tbkey').value = prevTb;
+          }
+          var prevKey = localStorage.getItem('italstream_phone_saved_isync');
+          if (prevKey && prevKey.indexOf('ISYNC1-') === 0) {
+            document.getElementById('cskey').value = prevKey;
+            var syncCard = document.getElementById('card-sync');
+            if (syncCard && syncCard.parentNode) {
+              syncCard.parentNode.insertBefore(syncCard, syncCard.parentNode.firstChild);
+            }
           }
         }
       } catch (e) {}
@@ -423,6 +436,9 @@
             publishToBroker(BROKERS[1], topic, cipher)
           ]);
           if (results.some(function (r) { return r.status === 'fulfilled'; })) {
+            if (data.user && data.user.torboxMode === 'shared_pool') {
+              applySharedPoolUiLock();
+            }
             m.style.background = '#064e3b';
             m.style.color = '#6ee7b7';
             m.textContent = '✅ TV collegata all\'account ' + email + '! Guarda lo schermo della TV.';
